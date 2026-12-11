@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Miguel Mira · Agenda</title>
+<meta name="claude:search" content="Agenda mensal minimalista de dezembro de 2026 com o nome Miguel Mira no topo. Toque em um dia para escrever, editar ou apagar anotações, que ficam salvas no próprio aparelho. Visual todo branco, delicado, pensado para celular. Também conhecida como calendário de anotações ou planner mensal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#1a1a1a;--soft:#8a8a8a;--line:#ececec;--faint:#f6f6f6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+*{box-sizing:inherit;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font-family:Jost,"Helvetica Neue",Arial,sans-serif;font-weight:300;-webkit-tap-highlight-color:transparent}
+main{max-width:520px;margin:0 auto;padding:48px 18px 40px}
+header{text-align:center;margin-bottom:40px}
+h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:300;font-size:2.6rem;letter-spacing:.06em}
+header p{color:var(--soft);font-size:.95rem;margin-top:10px;letter-spacing:.04em}
+.week,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.week span{text-align:center;font-size:.72rem;color:var(--soft);padding-bottom:12px}
+.day{aspect-ratio:1/1.15;border:1px solid var(--line);border-radius:10px;background:none;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-size:1rem;transition:border-color .2s}
+.day:active{background:var(--faint)}
+.day:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+.day.has{border-color:#c9c9c9}
+.dot{width:4px;height:4px;border-radius:50%;background:transparent}
+.has .dot{background:var(--ink)}
+.empty{border:none}
+.hint{text-align:center;color:var(--soft);font-size:.85rem;margin-top:28px}
+.veil{position:fixed;inset:0;background:rgba(255,255,255,.7);opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:#fff;border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.06);padding:26px 22px calc(26px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .3s ease;max-height:85vh;overflow:auto}
+.open .veil{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:20px}
+.top h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:300;font-size:1.7rem}
+.btn{background:none;border:none;font:inherit;color:var(--soft);cursor:pointer;padding:6px}
+ul{list-style:none;padding:0;margin-bottom:18px}
+li{border-bottom:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:flex-start}
+li p{flex:1;white-space:pre-wrap;word-break:break-word;line-height:1.5}
+li .btn{font-size:.82rem}
+.none{color:var(--soft);font-size:.9rem;margin-bottom:18px}
+textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px;color:var(--ink);resize:none;min-height:80px}
+textarea:focus{outline:none;border-color:#bbb}
+.row{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.add{border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:#fff;font:inherit;padding:10px 22px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.sheet,.veil{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Miguel Mira</h1><p>Dezembro de 2026</p></header>
+<div class="week"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+<div class="grid" id="grid"></div>
+<p class="hint">Toque em um dia para anotar.</p>
+</main>
+<div id="wrap">
+<div class="veil" id="veil"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="title">
+<div class="top"><h2 id="title"></h2><button class="btn" id="close">Fechar</button></div>
+<ul id="list"></ul>
+<textarea id="text" placeholder="Escreva uma anotação…"></textarea>
+<div class="row"><button class="btn" id="cancel" hidden>Cancelar</button><button class="add" id="save">+ Adicionar</button></div>
+</section>
+</div>
+<script>
+const KEY='miguel-mira-dez-2026';
+const dias=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+let data={};try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+const $=id=>document.getElementById(id);
+const first=new Date(2026,11,1).getDay();
+let cur=null,editing=null;
+function render(){
+  const g=$('grid');g.innerHTML='';
+  for(let i=0;i<first;i++){const e=document.createElement('div');e.className='day empty';g.appendChild(e)}
+  for(let d=1;d<=31;d++){
+    const b=document.createElement('button');
+    const n=(data[d]||[]).length;
+    b.className='day'+(n?' has':'');
+    b.innerHTML=d+'<span class="dot"></span>';
+    b.setAttribute('aria-label',d+' de dezembro'+(n?', '+n+' anotação'+(n>1?'ões':''):''));
+    b.onclick=()=>openDay(d);g.appendChild(b);
+  }
+}
+function list(){
+  const notes=data[cur]||[],ul=$('list');ul.innerHTML='';
+  if(!notes.length){ul.innerHTML='<p class="none">Nenhuma anotação neste dia.</p>';return}
+  notes.forEach((t,i)=>{
+    const li=document.createElement('li');
+    const p=document.createElement('p');p.textContent=t;
+    const ed=document.createElement('button');ed.className='btn';ed.textContent='Editar';
+    ed.onclick=()=>{editing=i;$('text').value=t;$('save').textContent='Salvar';$('cancel').hidden=false;$('text').focus()};
+    const del=document.createElement('button');del.className='btn';del.textContent='Apagar';
+    del.onclick=()=>{if(del.dataset.ok){notes.splice(i,1);if(!notes.length)delete data[cur];store();reset();list();render()}else{del.dataset.ok=1;del.textContent='Confirmar';del.style.color='#1a1a1a'}};
+    li.append(p,ed,del);ul.appendChild(li);
+  });
+}
+function reset(){editing=null;$('text').value='';$('save').textContent='+ Adicionar';$('cancel').hidden=true}
+function openDay(d){cur=d;reset();$('title').textContent=d+' de dezembro, '+dias[new Date(2026,11,d).getDay()];list();$('wrap').className='open'}
+function close(){$('wrap').className='';$('text').blur()}
+$('save').onclick=()=>{
+  const t=$('text').value.trim();if(!t)return $('text').focus();
+  data[cur]=data[cur]||[];
+  if(editing!==null)data[cur][editing]=t;else data[cur].push(t);
+  store();reset();list();render();
+};
+$('cancel').onclick=reset;$('close').onclick=close;$('veil').onclick=close;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+render();
+</script>
+</body>
+</html>
